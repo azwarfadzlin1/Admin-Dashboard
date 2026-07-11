@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>UniMove Admin - Login</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Sora:wght@600;700;800&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,500..700,0..1,0&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/css/styles.css?v=20260616-login-download">
+</head>
+
+<body>
+  <main class="page auth">
+    <div class="auth-shell">
+      <section class="card auth-card">
+        <h1 class="title">UniMove Admin</h1>
+        <p class="muted">Sign in to continue</p>
+
+        <form id="loginForm" class="form">
+          <label class="label">
+            Email
+            <input id="email" type="email" autocomplete="username" required />
+          </label>
+
+          <label class="label">
+            Password
+            <input id="password" type="password" autocomplete="current-password" required />
+          </label>
+
+          <button id="btnLogin" type="submit">Sign in</button>
+
+          <p id="msg" class="msg" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <aside class="download-card" aria-label="Download UniMove Android app">
+        <div class="download-icon" aria-hidden="true">
+          <span class="material-symbols-rounded">android</span>
+        </div>
+        <div>
+          <p class="download-kicker">Student app preview</p>
+          <h2>Try UniMove on Android</h2>
+          <p class="download-copy">
+            Download the APK from Google Drive to test the student mobile app before signing in to the admin dashboard.
+          </p>
+        </div>
+        <a
+          href="https://drive.google.com/file/d/1h4PoPimdmh3-Ar0AyR7QpMSDYuhcGtG_/view?usp=sharing"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="download-btn"
+        >
+          <span class="material-symbols-rounded" aria-hidden="true">download</span>
+          <span>Download UniMove APK</span>
+        </a>
+        <p class="download-note">
+          Android may ask you to allow installation from your browser or file manager. Tap Settings, allow installation, then return and install UniMove.
+        </p>
+      </aside>
+    </div>
+  </main>
+
+  <!-- IMPORTANT: correct path -->
+  <script type="module" src="/js/login-app.js?v=20260618-admin-auth"></script>
+</body>
+</html>

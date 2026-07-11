@@ -1,0 +1,24 @@
+.env
+.env.local
+.env.*.local
+public/js/firebase-config.local.js
+service-account*.json
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
+node_modules/
+.firebase/
+.vscode/
+__pycache__/
+*.py[cod]
+*-debug.log
+
+# Local AI/design tooling and cleanup archives
+.agents/
+.codex/
+.impeccable/
+skills-lock.json
+codex./
+_archive/

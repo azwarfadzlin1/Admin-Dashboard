@@ -1,0 +1,708 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>UniMove Admin - Pusat Sukan UKM</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..700,0..1,0&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/css/dashboard.css?v=20260618-reports-hub" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body class="auth-pending">
+  <div class="app-shell">
+    <div id="sidebarBackdrop" class="sidebar-backdrop hidden"></div>
+
+    <aside id="appSidebar" class="sidebar" aria-label="Admin navigation">
+      <button id="brandHomeBtn" class="brand" type="button" aria-label="Go to dashboard">
+        <span class="brand-mark" aria-hidden="true">
+          <span class="material-symbols-rounded">monitor_heart</span>
+        </span>
+        <span class="brand-copy">
+          <strong>UniMove Admin</strong>
+          <small>Pusat Sukan UKM</small>
+        </span>
+      </button>
+
+      <nav class="sidebar-nav">
+        <button class="nav-btn" data-view="dashboard" type="button">
+          <span class="material-symbols-rounded" aria-hidden="true">dashboard</span>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-btn" data-view="students" type="button">
+          <span class="material-symbols-rounded" aria-hidden="true">groups</span>
+          <span>Students</span>
+        </button>
+        <button class="nav-btn" data-view="activities" type="button">
+          <span class="material-symbols-rounded" aria-hidden="true">directions_run</span>
+          <span>Activities</span>
+        </button>
+        <button class="nav-btn" data-view="challenges" type="button">
+          <span class="material-symbols-rounded" aria-hidden="true">emoji_events</span>
+          <span>Challenges</span>
+        </button>
+        <button class="nav-btn" data-view="reports" type="button">
+          <span class="material-symbols-rounded" aria-hidden="true">summarize</span>
+          <span>Reports</span>
+        </button>
+        <button class="nav-btn" data-view="settings" type="button">
+          <span class="material-symbols-rounded" aria-hidden="true">settings</span>
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <span id="systemStatusDot" class="status-dot syncing"></span>
+        <div>
+          <strong id="systemStatusText">Syncing</strong>
+          <small id="systemStatusDetail">Waiting for Firebase</small>
+        </div>
+      </div>
+    </aside>
+
+    <div class="workspace">
+      <header class="topbar">
+        <button id="sidebarToggleBtn" class="icon-btn sidebar-toggle-btn" type="button" aria-label="Open sidebar">
+          <span class="material-symbols-rounded" aria-hidden="true">menu</span>
+        </button>
+        <div class="topbar-title">
+          <strong id="topbarTitle">Dashboard</strong>
+          <span>UniMove Admin</span>
+        </div>
+        <div class="topbar-actions">
+          <button id="globalRefreshBtn" class="icon-btn" type="button" aria-label="Reload dashboard data">
+            <span class="material-symbols-rounded" aria-hidden="true">refresh</span>
+          </button>
+          <div class="profile-menu">
+            <button id="profileMenuBtn" class="profile-avatar-btn" type="button" aria-label="Open admin menu" aria-expanded="false">
+              <span id="profileAvatar">A</span>
+            </button>
+            <div id="profileMenu" class="profile-dropdown hidden">
+              <span>Signed in as</span>
+              <strong id="adminIdentity">Checking session</strong>
+              <button id="profileLogoutBtn" class="danger-btn" type="button">Logout</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="page">
+        <section id="view-dashboard" class="view show">
+          <div class="page-heading">
+            <div>
+              <h1>UKM Student Fitness Overview</h1>
+              <p>Monitor student activity, challenge participation, and campus fitness trends.</p>
+            </div>
+          </div>
+
+          <section class="filter-bar" aria-label="Dashboard filters">
+            <label class="field">
+              <span>Date from</span>
+              <input id="dashboardStartDate" type="date" />
+            </label>
+            <label class="field">
+              <span>Date to</span>
+              <input id="dashboardEndDate" type="date" />
+            </label>
+            <label class="field">
+              <span>Month</span>
+              <select id="dashboardMonthFilter">
+                <option value="">Latest activity</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>College</span>
+              <select id="dashboardCollegeFilter">
+                <option value="all">All colleges</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Activity type</span>
+              <select id="dashboardActivityTypeFilter">
+                <option value="all">All activity types</option>
+              </select>
+            </label>
+          </section>
+
+          <section class="kpi-grid six" aria-label="Campus fitness KPIs">
+            <article class="kpi-card">
+              <span class="kpi-icon blue"><span class="material-symbols-rounded" aria-hidden="true">school</span></span>
+              <div>
+                <strong id="kpiRegisteredStudents">0</strong>
+                <span>Registered Students</span>
+                <small id="kpiRegisteredSub">Total UniMove users</small>
+              </div>
+            </article>
+            <article class="kpi-card">
+              <span class="kpi-icon green"><span class="material-symbols-rounded" aria-hidden="true">directions_run</span></span>
+              <div>
+                <strong id="kpiActiveStudents">0</strong>
+                <span>Active Students</span>
+                <small id="kpiActiveSub">Activity in period</small>
+              </div>
+            </article>
+            <article class="kpi-card">
+              <span class="kpi-icon blue"><span class="material-symbols-rounded" aria-hidden="true">donut_large</span></span>
+              <div>
+                <strong id="kpiActiveRate">0%</strong>
+                <span>Active Student Rate</span>
+                <small id="kpiActiveRateStatus">Needs data</small>
+              </div>
+            </article>
+            <article class="kpi-card">
+              <span class="kpi-icon violet"><span class="material-symbols-rounded" aria-hidden="true">route</span></span>
+              <div>
+                <strong id="kpiAverageDistance">0 km</strong>
+                <span>Avg. Distance / Active Student</span>
+                <small id="kpiAverageDistanceSub">Campus activity distance</small>
+              </div>
+            </article>
+            <article class="kpi-card">
+              <span class="kpi-icon amber"><span class="material-symbols-rounded" aria-hidden="true">emoji_events</span></span>
+              <div>
+                <strong id="kpiChallengeCompletion">0%</strong>
+                <span>Challenge Completion Rate</span>
+                <small id="kpiChallengeSub">Completed / joined</small>
+              </div>
+            </article>
+            <article class="kpi-card health-card">
+              <span class="kpi-icon navy"><span class="material-symbols-rounded" aria-hidden="true">health_and_safety</span></span>
+              <div>
+                <strong id="kpiHealthScore">0</strong>
+                <span>Student Fitness Health Score</span>
+                <small id="kpiHealthStatus">Needs data</small>
+              </div>
+            </article>
+          </section>
+
+          <section class="dashboard-grid">
+            <article class="panel-card span-4 participation-card">
+              <div class="section-head">
+                <div>
+                  <h2>Student Participation</h2>
+                  <p>Coverage of registered students with valid activity in the selected period.</p>
+                </div>
+              </div>
+              <div class="participation-visual">
+                <div class="participation-headline">
+                  <div>
+                    <span>Participation coverage</span>
+                    <strong id="participationRate">0%</strong>
+                  </div>
+                  <div id="participationStatus"></div>
+                </div>
+                <div
+                  id="participationMeter"
+                  class="participation-meter"
+                  role="progressbar"
+                  aria-label="Student participation coverage"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  aria-valuenow="0"
+                >
+                  <span id="participationActiveBar" class="participation-active-bar"></span>
+                </div>
+                <div class="participation-scale" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>
+                <div id="participationBreakdown" class="participation-breakdown"></div>
+                <p id="participationSummary" class="participation-summary">Waiting for participation data.</p>
+              </div>
+            </article>
+
+            <article class="panel-card span-8 distance-trend-panel">
+              <div class="section-head">
+                <div>
+                  <h2>Student Distance Over Time</h2>
+                  <p>Total kilometres recorded by students each month.</p>
+                </div>
+                <div class="distance-trend-stat">
+                  <span>Latest month</span>
+                  <strong id="distanceTrendValue">0.0 km</strong>
+                  <small id="distanceTrendDelta" class="trend-delta neutral">No previous month</small>
+                </div>
+              </div>
+              <div class="chart-wrap distance-trend-chart" aria-label="Student distance in kilometres by month">
+                <canvas id="studentDistanceTrendChart"></canvas>
+              </div>
+            </article>
+
+            <article class="panel-card span-5">
+              <div class="section-head">
+                <div>
+                  <h2>Activity Level Distribution</h2>
+                  <p>Student participation level for the selected month.</p>
+                </div>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="activityLevelChart"></canvas>
+              </div>
+            </article>
+
+            <article class="panel-card span-7">
+              <div class="section-head">
+                <div>
+                  <h2>College Distance Comparison</h2>
+                  <p>Average kilometres recorded per registered student by college.</p>
+                </div>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="collegeParticipationChart"></canvas>
+              </div>
+            </article>
+
+            <article class="panel-card span-6">
+              <div class="section-head">
+                <div>
+                  <h2>Most Active Day and Time</h2>
+                  <p>Activity density by weekday and time block.</p>
+                </div>
+              </div>
+              <div id="dayTimeHeatmap" class="heatmap-grid"></div>
+            </article>
+
+            <article class="panel-card span-6">
+              <div class="section-head">
+                <div>
+                  <h2>Distance Distribution</h2>
+                  <p>How far students usually move per activity.</p>
+                </div>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="distanceDistributionChart"></canvas>
+              </div>
+            </article>
+
+            <article class="panel-card span-5">
+              <div class="section-head">
+                <div>
+                  <h2>Challenge Funnel</h2>
+                  <p>Where students drop off from registration to completion.</p>
+                </div>
+              </div>
+              <div class="chart-wrap compact">
+                <canvas id="challengeFunnelChart"></canvas>
+              </div>
+              <div id="challengeFunnelSteps" class="funnel-steps"></div>
+            </article>
+
+            <article class="panel-card span-7">
+              <div class="section-head">
+                <div>
+                  <h2>Challenge Performance Summary</h2>
+                  <p>Participation, completion, distance generated, and status.</p>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Challenge</th>
+                      <th>Participants</th>
+                      <th>Completion</th>
+                      <th>Total Distance</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dashboardChallengePerformanceBody">
+                    <tr><td colspan="5" class="empty-cell">Loading challenges...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </article>
+
+            <article class="panel-card span-12 monthly-insight-card">
+              <div class="section-head">
+                <div>
+                  <h2>Monthly Insight</h2>
+                  <p>Recommended next action for Pusat Sukan UKM.</p>
+                </div>
+              </div>
+              <div class="insight-layout">
+                <div class="insight-summary">
+                  <span class="material-symbols-rounded" aria-hidden="true">lightbulb</span>
+                  <p id="monthlyInsightText" class="insight-text">Loading monthly insight.</p>
+                </div>
+                <div id="recommendedActions" class="action-list"></div>
+              </div>
+            </article>
+          </section>
+        </section>
+
+        <section id="view-students" class="view">
+          <div class="page-heading">
+            <div>
+              <h1>Students / User Management</h1>
+              <p>Manage student accounts and solve individual user issues.</p>
+            </div>
+          </div>
+
+          <section class="filter-bar">
+            <label class="field wide">
+              <span>Search</span>
+              <input id="studentsSearch" type="search" placeholder="Search name or email" />
+            </label>
+            <label class="field">
+              <span>College</span>
+              <select id="studentsCollegeFilter">
+                <option value="all">All colleges</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Status</span>
+              <select id="studentsStatusFilter">
+                <option value="all">All statuses</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+                <option value="deactivated">Deactivated</option>
+              </select>
+            </label>
+          </section>
+
+          <article class="panel-card">
+            <div class="section-head">
+              <div>
+                <h2>Student Directory</h2>
+                <p id="studentsResultCount">Loading students...</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table students-table">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>College</th>
+                    <th>Status</th>
+                    <th>Last Active</th>
+                    <th>Total Distance</th>
+                    <th>Activities This Month</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="studentsTableBody">
+                  <tr><td colspan="8" class="empty-cell">Loading students...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <section id="view-activities" class="view">
+          <div class="page-heading">
+            <div>
+              <h1>Activities</h1>
+              <p>Monitor activity records, distance patterns, and participation by college.</p>
+            </div>
+          </div>
+
+          <section class="filter-bar">
+            <label class="field">
+              <span>Date range</span>
+              <select id="activitiesRangeFilter">
+                <option value="7">Last 7 days</option>
+                <option value="30" selected>Last 30 days</option>
+                <option value="90">Last 90 days</option>
+                <option value="all">All available</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>College</span>
+              <select id="activitiesCollegeFilter">
+                <option value="all">All colleges</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Activity type</span>
+              <select id="activitiesTypeFilter">
+                <option value="all">All activity types</option>
+              </select>
+            </label>
+              <label class="field">
+                <span>Distance</span>
+                <select id="activitiesQualityFilter">
+                  <option value="all">All records</option>
+                  <option value="long">Longer than 5 km</option>
+                  <option value="short">Shorter than 3 km</option>
+                </select>
+              </label>
+          </section>
+
+          <section class="kpi-grid six">
+            <article class="kpi-card"><span class="kpi-icon blue"><span class="material-symbols-rounded">monitor_heart</span></span><div><strong id="activitiesTotal">0</strong><span>Total Activities</span><small>Filtered records</small></div></article>
+            <article class="kpi-card"><span class="kpi-icon green"><span class="material-symbols-rounded">groups</span></span><div><strong id="activitiesActiveStudents">0</strong><span>Active Students</span><small>Students in filter</small></div></article>
+            <article class="kpi-card"><span class="kpi-icon red"><span class="material-symbols-rounded">route</span></span><div><strong id="activitiesTotalDistance">0 km</strong><span>Total Distance</span><small>Filtered distance</small></div></article>
+            <article class="kpi-card"><span class="kpi-icon violet"><span class="material-symbols-rounded">route</span></span><div><strong id="activitiesAverageDistance">0 km</strong><span>Average Distance</span><small>Per activity</small></div></article>
+            <article class="kpi-card"><span class="kpi-icon amber"><span class="material-symbols-rounded">timer</span></span><div><strong id="activitiesAverageDuration">0 min</strong><span>Average Duration</span><small>Per activity</small></div></article>
+            <article class="kpi-card"><span class="kpi-icon navy"><span class="material-symbols-rounded">speed</span></span><div><strong id="activitiesAveragePace">0</strong><span>Average Pace</span><small>min/km</small></div></article>
+          </section>
+
+          <section class="dashboard-grid">
+            <article class="panel-card span-6"><div class="section-head"><div><h2>Distance Distribution</h2><p>Activity distance buckets.</p></div></div><div class="chart-wrap"><canvas id="activityDistanceHistogramChart"></canvas></div></article>
+            <article class="panel-card span-6"><div class="section-head"><div><h2>Pace Distribution</h2><p>Average pace buckets for recorded activities.</p></div></div><div class="chart-wrap"><canvas id="paceDistributionChart"></canvas></div></article>
+          </section>
+
+          <article class="panel-card">
+            <div class="section-head">
+              <div>
+                <h2>Activity Records</h2>
+                <p id="activitiesResultCount">Loading activity records...</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table activities-table">
+                <thead>
+                  <tr>
+                    <th>Student</th>
+                    <th>College</th>
+                    <th>Date</th>
+                    <th>Distance</th>
+                    <th>Duration</th>
+                    <th>Pace</th>
+                    <th>Activity Type</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="activitiesTableBody">
+                  <tr><td colspan="8" class="empty-cell">Loading records...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <section id="view-challenges" class="view">
+          <div class="page-heading">
+            <div>
+              <h1>Challenges</h1>
+              <p>Create, manage, and evaluate fitness challenges.</p>
+            </div>
+          </div>
+
+          <section class="kpi-grid four">
+            <article class="kpi-card"><span class="kpi-icon blue"><span class="material-symbols-rounded">flag</span></span><div><strong id="challengesTotal">0</strong><span>Total Challenges</span><small>All records</small></div></article>
+            <article class="kpi-card"><span class="kpi-icon green"><span class="material-symbols-rounded">play_circle</span></span><div><strong id="challengesActive">0</strong><span>Active Challenges</span><small>Currently running</small></div></article>
+            <article class="kpi-card"><span class="kpi-icon amber"><span class="material-symbols-rounded">schedule</span></span><div><strong id="challengesUpcoming">0</strong><span>Upcoming Challenges</span><small>Scheduled</small></div></article>
+            <article class="kpi-card"><span class="kpi-icon violet"><span class="material-symbols-rounded">groups</span></span><div><strong id="challengesParticipants">0</strong><span>Total Participants</span><small>Joined records</small></div></article>
+          </section>
+
+          <section class="challenge-layout">
+            <article class="panel-card challenge-form-card">
+              <div class="section-head"><div><h2>Create Challenge</h2><p>Uses the existing Firestore challenge collection.</p></div></div>
+              <form id="createChallengeForm" class="form-grid">
+                <label class="field span-2"><span>Challenge name</span><input id="challengeTitle" type="text" placeholder="5KM Campus Walk" required /></label>
+                <label class="field"><span>Target distance (km)</span><input id="challengeTarget" type="number" min="0" step="0.1" placeholder="5" required /></label>
+                <label class="field"><span>Status</span><select id="challengeActive"><option value="true">Active</option><option value="false">Upcoming or draft</option></select></label>
+                <label class="field"><span>Start date</span><input id="challengeStart" type="date" required /></label>
+                <label class="field"><span>End date</span><input id="challengeEnd" type="date" required /></label>
+                <label class="field span-2"><span>Description</span><textarea id="challengeDescription" rows="4" placeholder="Describe the challenge for students."></textarea></label>
+                <div class="form-actions span-2">
+                  <button id="createChallengeBtn" class="primary-btn" type="submit">Create challenge</button>
+                  <p id="createChallengeMsg" class="form-message" aria-live="polite"></p>
+                </div>
+              </form>
+            </article>
+
+            <article class="panel-card">
+              <div class="section-head"><div><h2>Challenge Funnel</h2><p>Participation from registration to completion.</p></div></div>
+              <div class="chart-wrap compact"><canvas id="challengeFunnelPageChart"></canvas></div>
+            </article>
+          </section>
+
+          <section class="status-board">
+            <article class="panel-card"><div class="section-head"><div><h2>Active Challenges</h2><p>Currently running.</p></div></div><div id="activeChallengeCards" class="mini-card-list"></div></article>
+            <article class="panel-card"><div class="section-head"><div><h2>Upcoming Challenges</h2><p>Scheduled or not active yet.</p></div></div><div id="upcomingChallengeCards" class="mini-card-list"></div></article>
+            <article class="panel-card"><div class="section-head"><div><h2>Ended Challenges</h2><p>Completed challenge windows.</p></div></div><div id="endedChallengeCards" class="mini-card-list"></div></article>
+          </section>
+
+          <section class="dashboard-grid challenge-analytics-grid">
+            <article class="panel-card span-6"><div class="section-head"><div><h2>Challenge Completion Rate</h2><p>Completion percentage by challenge.</p></div></div><div class="chart-wrap"><canvas id="challengeCompletionChart"></canvas></div></article>
+            <article class="panel-card span-6"><div class="section-head"><div><h2>Participants by Challenge</h2><p>Joined participants per challenge.</p></div></div><div class="chart-wrap"><canvas id="challengeParticipantsChart"></canvas></div></article>
+          </section>
+
+          <article class="panel-card challenge-performance-card">
+            <div class="section-head">
+              <div>
+                <h2>Challenge Performance</h2>
+                <p id="challengeInsightText">Loading challenge insight.</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table challenge-table">
+                <thead>
+                  <tr>
+                    <th>Challenge name</th>
+                    <th>Start date</th>
+                    <th>End date</th>
+                    <th>Target distance</th>
+                    <th>Participants</th>
+                    <th>Completion rate</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="challengeTableBody">
+                  <tr><td colspan="7" class="empty-cell">Loading challenges...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <section id="view-reports" class="view">
+          <div class="page-heading">
+            <div>
+              <h1>Reports</h1>
+              <p>Generate official PDF and spreadsheet reports for Pusat Sukan UKM.</p>
+            </div>
+          </div>
+
+          <article class="panel-card report-config-card">
+            <div class="section-head">
+              <div>
+                <h2>Report Configuration</h2>
+                <p>Choose the report scope and output format.</p>
+              </div>
+            </div>
+
+            <form id="reportConfigForm" class="report-config-grid">
+              <label class="field report-type-field">
+                <span>Report Type</span>
+                <select id="reportTypeFilter">
+                  <option value="monthly-fitness">Monthly Student Fitness Summary</option>
+                  <option value="college-participation">College Participation Report</option>
+                  <option value="challenge-performance">Challenge Performance Report</option>
+                  <option value="activity-data-quality">Activity Data Quality Report</option>
+                </select>
+              </label>
+
+              <label class="field">
+                <span>Period Mode</span>
+                <select id="reportPeriodMode">
+                  <option value="month">Month</option>
+                  <option value="custom">Custom Date Range</option>
+                </select>
+              </label>
+
+              <label id="reportMonthField" class="field">
+                <span>Month</span>
+                <select id="reportMonthFilter"><option value="">Latest activity</option></select>
+              </label>
+
+              <label id="reportStartDateField" class="field hidden">
+                <span>Start Date</span>
+                <input id="reportStartDate" type="date" />
+              </label>
+
+              <label id="reportEndDateField" class="field hidden">
+                <span>End Date</span>
+                <input id="reportEndDate" type="date" />
+              </label>
+
+              <label class="field">
+                <span>College (Optional)</span>
+                <select id="reportCollegeFilter"><option value="all">All colleges</option></select>
+              </label>
+
+              <label class="field">
+                <span>Activity Type (Optional)</span>
+                <select id="reportActivityTypeFilter"><option value="all">All activity types</option></select>
+              </label>
+
+              <label class="field">
+                <span>Export Format</span>
+                <select id="reportFormatFilter">
+                  <option value="pdf">PDF Report</option>
+                  <option value="csv">Excel/CSV Report</option>
+                </select>
+              </label>
+
+              <div class="report-format-note" aria-live="polite">
+                <span class="material-symbols-rounded" aria-hidden="true">description</span>
+                <div>
+                  <strong id="reportFormatTitle">PDF Report</strong>
+                  <p id="reportFormatHint">Formal summary for printing or saving as PDF.</p>
+                </div>
+              </div>
+
+              <div class="report-config-actions">
+                <p id="reportConfigMessage" class="form-message" aria-live="polite"></p>
+                <button id="exportReportBtn" class="primary-btn" type="submit">
+                  <span class="material-symbols-rounded" aria-hidden="true">download</span>
+                  <span id="exportReportBtnLabel">Export Report</span>
+                </button>
+              </div>
+            </form>
+          </article>
+
+          <article class="panel-card report-preview-shell">
+            <div class="section-head">
+              <div>
+                <h2>Report Preview</h2>
+                <p id="reportMessage">Preview reflects the current report configuration.</p>
+              </div>
+            </div>
+            <div id="reportPreview" class="official-report-preview" aria-live="polite"></div>
+          </article>
+        </section>
+
+        <section id="view-settings" class="view">
+          <div class="page-heading">
+            <div>
+              <h1>Settings</h1>
+              <p>Dashboard preferences, system status, and admin notes.</p>
+            </div>
+          </div>
+
+          <section class="settings-grid">
+            <article class="panel-card"><h2>Admin Profile</h2><dl class="detail-list"><div><dt>Name</dt><dd id="settingsAdminName">Checking session</dd></div><div><dt>Email</dt><dd id="settingsAdminEmail">Checking session</dd></div><div><dt>Role</dt><dd id="settingsAdminRole">Checking access</dd></div><div><dt>Access model</dt><dd>Firebase Auth + Firestore admin role</dd></div></dl></article>
+            <article class="panel-card"><h2>Dashboard Preferences</h2><p class="muted">The dashboard uses a light university admin theme, an aggregate-first overview, and centralized reporting.</p></article>
+            <article class="panel-card"><h2>Data Export Settings</h2><p class="muted">PDF and CSV reports are generated from the Reports page using the current authorized admin session.</p></article>
+            <article class="panel-card"><h2>User Role Settings</h2><p class="muted">Admin access is controlled by active role documents in the protected <code>admins/{uid}</code> collection.</p></article>
+            <article class="panel-card span-2"><h2>System Status</h2><div id="settingsSystemStatus" class="system-status-list"></div></article>
+          </section>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="drawerBackdrop" class="drawer-backdrop hidden"></div>
+  <aside id="studentDrawer" class="student-modal hidden" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="drawerName">
+    <div class="drawer-head">
+      <div>
+        <span class="section-label">Student details</span>
+        <h2 id="drawerName">Select a student</h2>
+        <p id="drawerEmail">No student selected</p>
+      </div>
+      <button id="drawerCloseBtn" class="icon-btn" type="button" aria-label="Close student details">
+        <span class="material-symbols-rounded" aria-hidden="true">close</span>
+      </button>
+    </div>
+    <div class="drawer-body">
+      <section class="drawer-stats">
+        <article><span>Total distance</span><strong id="drawerDistance">0 km</strong></article>
+        <article><span>Activities this month</span><strong id="drawerMonthActivities">0</strong></article>
+        <article><span>Status</span><strong id="drawerStatus">Unknown</strong></article>
+        <article><span>Joined challenges</span><strong id="drawerChallengeCount">0</strong></article>
+      </section>
+      <section class="drawer-panel">
+        <h3>Basic Profile</h3>
+        <dl id="drawerProfile" class="detail-list"></dl>
+      </section>
+      <section class="drawer-panel">
+        <h3>Recent Activity Summary</h3>
+        <div id="drawerRecentActivities" class="mini-card-list"></div>
+      </section>
+      <section class="drawer-panel">
+        <h3>Joined Challenges</h3>
+        <div id="drawerChallenges" class="mini-card-list"></div>
+      </section>
+    </div>
+  </aside>
+
+  <script type="module" src="/js/dashboard.js?v=20260618-reports-hub"></script>
+</body>
+</html>

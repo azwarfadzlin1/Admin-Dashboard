@@ -1,0 +1,164 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role in ['admin', 'superadmin'];
+    }
+
+    function isSuperAdmin() {
+      return isAdmin()
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'superadmin';
+    }
+
+    function isOwner(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedUser() {
+      return signedIn();
+    }
+
+    function isValidDevice() {
+      return signedIn();
+    }
+
+    match /admins/{adminId} {
+      allow get: if (signedIn() && request.auth.uid == adminId) || isSuperAdmin();
+      allow list: if isSuperAdmin();
+      allow create, update, delete: if isSuperAdmin();
+    }
+
+    match /users/{userId} {
+      allow read: if (isOwner(userId) || isAdmin()) && isValidDevice();
+      allow create: if signedIn() && request.auth.uid == userId;
+      allow update: if isOwner(userId) && isValidDevice();
+      allow delete: if isSuperAdmin();
+
+      match /sessions/{sessionId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId) && isValidDevice();
+        allow update: if false;
+        allow delete: if isAdmin();
+      }
+
+      match /challenge_progress/{challengeId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create, update: if isOwner(userId) && isValidDevice();
+        allow delete: if isAdmin();
+      }
+
+      match /meal_logs/{dateKey} {
+        allow read, write: if isOwner(userId) && isValidDevice();
+
+        match /entries/{entryId} {
+          allow read, write: if isOwner(userId) && isValidDevice();
+        }
+      }
+
+      match /metadata/{metadataId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow write: if isOwner(userId) && isValidDevice();
+      }
+    }
+
+    match /run_sessions/{sessionId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /sessions/{sessionId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /{path=**}/sessions/{sessionId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+    }
+
+    match /challenge_progress/{progressId} {
+      allow read: if isVerifiedUser();
+      allow write: if false;
+    }
+
+    match /{path=**}/challenge_progress/{progressId} {
+      allow read: if isVerifiedUser();
+    }
+
+    match /participants/{participantId} {
+      allow read: if isVerifiedUser();
+      allow write: if false;
+    }
+
+    match /{path=**}/participants/{participantId} {
+      allow read: if isVerifiedUser();
+    }
+
+    match /community_feed/{postId} {
+      allow read: if isVerifiedUser();
+      allow create: if isVerifiedUser()
+        && isValidDevice()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.likes == 0
+        && request.resource.data.likedBy is list
+        && request.resource.data.likedBy.size() == 0;
+      allow update: if isVerifiedUser()
+        && isValidDevice()
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'likedBy'])
+        && request.resource.data.likedBy is list
+        && request.resource.data.likes == request.resource.data.likedBy.size();
+      allow delete: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+    }
+
+    match /weekly_leaderboard/{entryId} {
+      allow read: if isVerifiedUser();
+      allow create, update: if isVerifiedUser()
+        && isValidDevice()
+        && request.resource.data.userId == request.auth.uid
+        && entryId.matches('^' + request.auth.uid + '_[0-9]{4}-W[0-9]{2}$');
+      allow delete: if isAdmin();
+    }
+
+    match /challenges/{challengeId} {
+      allow read: if isVerifiedUser();
+      allow create, update, delete: if isAdmin();
+
+      match /participants/{userId} {
+        allow read: if isVerifiedUser();
+        allow create, update: if isOwner(userId) && isValidDevice();
+        allow delete: if isAdmin();
+      }
+    }
+
+    match /settings/{settingId} {
+      allow read: if isVerifiedUser();
+      allow write: if isAdmin();
+    }
+
+    match /admin_logs/{logId} {
+      allow read, create: if isAdmin();
+      allow update, delete: if isSuperAdmin();
+    }
+
+    match /analytics/{docId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /device_tokens/{tokenId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
