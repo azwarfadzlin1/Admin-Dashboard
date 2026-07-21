@@ -1005,7 +1005,7 @@ button:disabled {
 }
 
 .challenge-table {
-  min-width: 900px;
+  min-width: 1060px;
 }
 
 .data-table th,
@@ -1081,7 +1081,8 @@ button:disabled {
 }
 
 .status-pill.ended,
-.status-pill.joined {
+.status-pill.joined,
+.status-pill.draft {
   color: var(--primary);
   background: var(--primary-soft);
 }
@@ -1257,7 +1258,7 @@ button:disabled {
 
 .status-board {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 18px;
   margin-bottom: 18px;
 }
@@ -1310,8 +1311,21 @@ button:disabled {
   background: var(--surface-amber);
 }
 
+#draftChallengeCards .mini-card {
+  background: var(--surface-violet);
+}
+
 #endedChallengeCards .mini-card {
   background: var(--surface-blue);
+}
+
+.challenge-action-message {
+  min-height: 1.25rem;
+  margin-top: 7px;
+}
+
+.challenge-action-message.error {
+  color: var(--danger);
 }
 
 .report-config-card {

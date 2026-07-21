@@ -4,6 +4,7 @@ import {
   resolveSessionDistanceKm,
   resolveSessionDurationSeconds
 } from "./activity-metrics.mjs";
+import { deriveChallengeStatus } from "./challenge-lifecycle.mjs";
 import {
   getAuth,
   onAuthStateChanged,
@@ -13,11 +14,13 @@ import {
   addDoc,
   collection,
   collectionGroup,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
   getFirestore,
-  Timestamp
+  Timestamp,
+  updateDoc
 } from "https://www.gstatic.com/firebasejs/10.12.4/firebase-firestore.js";
 
 let auth = null;
@@ -244,13 +247,23 @@ function bindDrawer() {
 }
 
 function bindDocumentActions() {
-  document.addEventListener("click", (event) => {
+  document.addEventListener("click", async (event) => {
     const openButton = event.target.closest("[data-open-student]");
     if (openButton) {
       openStudentDrawer(openButton.dataset.openStudent);
       return;
     }
 
+    const activateChallengeButton = event.target.closest("[data-activate-challenge]");
+    if (activateChallengeButton) {
+      await activateChallengeNow(activateChallengeButton.dataset.activateChallenge, activateChallengeButton);
+      return;
+    }
+
+    const deleteChallengeButton = event.target.closest("[data-delete-challenge]");
+    if (deleteChallengeButton) {
+      await deleteChallenge(deleteChallengeButton.dataset.deleteChallenge, deleteChallengeButton);
+    }
   });
 }
 
@@ -1110,6 +1123,7 @@ function renderChallenges() {
 
   renderChallengeMiniCards("activeChallengeCards", challenges.filter((challenge) => challenge.status === "active"));
   renderChallengeMiniCards("upcomingChallengeCards", challenges.filter((challenge) => challenge.status === "upcoming"));
+  renderChallengeMiniCards("draftChallengeCards", challenges.filter((challenge) => challenge.status === "draft"));
   renderChallengeMiniCards("endedChallengeCards", challenges.filter((challenge) => challenge.status === "ended"));
 
   const model = buildDashboardModel();
@@ -1153,8 +1167,81 @@ function renderChallengeTable(challenges) {
       <td>${formatInteger(challenge.participantCount)}</td>
       <td>${formatPercent(challenge.completionRate)}%</td>
       <td>${renderStatusPill(challenge.status)}</td>
+      <td>
+        <div class="row-actions">
+          ${challenge.status === "upcoming" || challenge.status === "draft"
+            ? `<button class="row-btn" data-activate-challenge="${escapeHtml(challenge.id)}" type="button">Activate now</button>`
+            : ""}
+          <button class="danger-row" data-delete-challenge="${escapeHtml(challenge.id)}" type="button">Delete</button>
+        </div>
+      </td>
     </tr>
-  `).join("") : `<tr><td colspan="7" class="empty-cell">No challenges are available.</td></tr>`;
+  `).join("") : `<tr><td colspan="8" class="empty-cell">No challenges are available.</td></tr>`;
+}
+
+async function activateChallengeNow(challengeId, button) {
+  const challenge = state.derived.challenges.find((row) => row.id === challengeId);
+  if (!challenge || !db) return;
+  if (challenge.status === "active") {
+    setChallengeActionMessage("This challenge is already active.");
+    return;
+  }
+  if (challenge.status === "ended") {
+    setChallengeActionMessage("Ended challenges cannot be activated. Create a new challenge with a future end date.", true);
+    return;
+  }
+
+  const title = challenge.title || "Untitled challenge";
+  if (!window.confirm(`Activate “${title}” now? Its start date will be changed to today.`)) return;
+
+  try {
+    button.disabled = true;
+    setChallengeActionMessage(`Activating ${title}...`);
+    const now = new Date();
+    await updateDoc(doc(db, "challenges", challengeId), {
+      isActive: true,
+      startDate: Timestamp.fromDate(now),
+      activatedAt: Timestamp.fromDate(now),
+      activatedBy: state.admin?.id || auth?.currentUser?.uid || "",
+      updatedAt: Timestamp.fromDate(now)
+    });
+    await loadDashboardData();
+    setChallengeActionMessage(`${title} is active now.`);
+  } catch (error) {
+    console.error("Failed to activate challenge:", error);
+    setChallengeActionMessage("The challenge could not be activated. Check your admin permissions and try again.", true);
+    button.disabled = false;
+  }
+}
+
+async function deleteChallenge(challengeId, button) {
+  const challenge = state.derived.challenges.find((row) => row.id === challengeId);
+  if (!challenge || !db) return;
+
+  const title = challenge.title || "Untitled challenge";
+  const participantWarning = challenge.participantCount
+    ? ` It has ${formatInteger(challenge.participantCount)} participant record(s); historical progress records will be retained.`
+    : "";
+  if (!window.confirm(`Delete “${title}”? This cannot be undone.${participantWarning}`)) return;
+
+  try {
+    button.disabled = true;
+    setChallengeActionMessage(`Deleting ${title}...`);
+    await deleteDoc(doc(db, "challenges", challengeId));
+    await loadDashboardData();
+    setChallengeActionMessage(`${title} was deleted.`);
+  } catch (error) {
+    console.error("Failed to delete challenge:", error);
+    setChallengeActionMessage("The challenge could not be deleted. Check your admin permissions and try again.", true);
+    button.disabled = false;
+  }
+}
+
+function setChallengeActionMessage(message, isError = false) {
+  const element = $("challengeActionMsg");
+  if (!element) return;
+  element.textContent = message;
+  element.classList.toggle("error", isError);
 }
 
 function renderChallengeInsight(challenges) {
@@ -1201,7 +1288,13 @@ async function createChallengeFromForm(event) {
       createdAt: Timestamp.fromDate(new Date())
     });
     $("createChallengeForm")?.reset();
-    if (message) message.textContent = "Challenge created successfully.";
+    if (message) {
+      message.textContent = isActive && startDate > new Date()
+        ? "Challenge scheduled. It will activate automatically on its start date."
+        : isActive
+          ? "Challenge created and active."
+          : "Challenge saved as a draft. Use Activate now when it is ready.";
+    }
     await loadDashboardData();
   } catch (error) {
     console.error("Failed to create challenge:", error);
@@ -2029,15 +2122,6 @@ function resolveGpsStatus(session) {
 
 function isCompletedProgress(row) {
   return String(row.status || "").toUpperCase() === "COMPLETED" || Boolean(row.completedAt);
-}
-
-function deriveChallengeStatus(challenge) {
-  const now = new Date();
-  const start = toDate(challenge.startDate);
-  const end = toDate(challenge.endDate);
-  if (start && start > now) return "upcoming";
-  if (challenge.isActive !== false && (!end || end >= now)) return "active";
-  return "ended";
 }
 
 function challengePerformanceStatus(rate, participants) {

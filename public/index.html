@@ -11,7 +11,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..700,0..1,0&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="/css/dashboard.css?v=20260722-auth-settings-fix" />
+  <link rel="stylesheet" href="/css/dashboard.css?v=20260722-challenge-actions" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 
@@ -492,7 +492,7 @@
               <form id="createChallengeForm" class="form-grid">
                 <label class="field span-2"><span>Challenge name</span><input id="challengeTitle" type="text" placeholder="5KM Campus Walk" required /></label>
                 <label class="field"><span>Target distance (km)</span><input id="challengeTarget" type="number" min="0" step="0.1" placeholder="5" required /></label>
-                <label class="field"><span>Status</span><select id="challengeActive"><option value="true">Active</option><option value="false">Upcoming or draft</option></select></label>
+                <label class="field"><span>Publishing</span><select id="challengeActive"><option value="true">Published — auto-opens on start date</option><option value="false">Draft — activate manually</option></select></label>
                 <label class="field"><span>Start date</span><input id="challengeStart" type="date" required /></label>
                 <label class="field"><span>End date</span><input id="challengeEnd" type="date" required /></label>
                 <label class="field span-2"><span>Description</span><textarea id="challengeDescription" rows="4" placeholder="Describe the challenge for students."></textarea></label>
@@ -511,7 +511,8 @@
 
           <section class="status-board">
             <article class="panel-card"><div class="section-head"><div><h2>Active Challenges</h2><p>Currently running.</p></div></div><div id="activeChallengeCards" class="mini-card-list"></div></article>
-            <article class="panel-card"><div class="section-head"><div><h2>Upcoming Challenges</h2><p>Scheduled or not active yet.</p></div></div><div id="upcomingChallengeCards" class="mini-card-list"></div></article>
+            <article class="panel-card"><div class="section-head"><div><h2>Upcoming Challenges</h2><p>Published and scheduled to open.</p></div></div><div id="upcomingChallengeCards" class="mini-card-list"></div></article>
+            <article class="panel-card"><div class="section-head"><div><h2>Draft Challenges</h2><p>Not visible until activated.</p></div></div><div id="draftChallengeCards" class="mini-card-list"></div></article>
             <article class="panel-card"><div class="section-head"><div><h2>Ended Challenges</h2><p>Completed challenge windows.</p></div></div><div id="endedChallengeCards" class="mini-card-list"></div></article>
           </section>
 
@@ -525,6 +526,7 @@
               <div>
                 <h2>Challenge Performance</h2>
                 <p id="challengeInsightText">Loading challenge insight.</p>
+                <p id="challengeActionMsg" class="form-message challenge-action-message" aria-live="polite"></p>
               </div>
             </div>
             <div class="table-wrap">
@@ -538,10 +540,11 @@
                     <th>Participants</th>
                     <th>Completion rate</th>
                     <th>Status</th>
+                    <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody id="challengeTableBody">
-                  <tr><td colspan="7" class="empty-cell">Loading challenges...</td></tr>
+                  <tr><td colspan="8" class="empty-cell">Loading challenges...</td></tr>
                 </tbody>
               </table>
             </div>
@@ -683,6 +686,6 @@
     </div>
   </aside>
 
-  <script type="module" src="/js/dashboard.js?v=20260722-auth-settings-fix"></script>
+  <script type="module" src="/js/dashboard.js?v=20260722-challenge-actions"></script>
 </body>
 </html>
