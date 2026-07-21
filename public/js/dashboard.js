@@ -1,4 +1,9 @@
-import { initializeFirebaseApp, securityUtils } from "./firebase-config.js";
+import { initializeFirebaseApp, securityUtils } from "./firebase-config.js?v=20260722-config-fix";
+import {
+  normalizePace,
+  resolveSessionDistanceKm,
+  resolveSessionDurationSeconds
+} from "./activity-metrics.mjs";
 import {
   getAuth,
   onAuthStateChanged,
@@ -271,8 +276,7 @@ function renderCurrentView() {
     reports: () => {
       syncReportConfigurationUi();
       renderReportPreview();
-    },
-    settings: renderSettings
+    }
   };
   renderers[state.currentView]?.();
 }
@@ -309,11 +313,7 @@ async function handleAuthStateChange(user) {
     state.admin = admin;
 
     const displayName = admin.name || user.displayName || admin.email || user.email || "Admin";
-    const email = admin.email || user.email || "Not provided";
     setText("adminIdentity", displayName);
-    setText("settingsAdminName", displayName);
-    setText("settingsAdminEmail", email);
-    setText("settingsAdminRole", titleCase(admin.role));
     setText("profileAvatar", getInitials(displayName));
 
     await loadDashboardData();
@@ -396,7 +396,7 @@ async function loadDashboardData() {
   state.raw.sessions = sessionsResult.rows.map(normalizeSessionRow);
   state.raw.challengeProgress = progressResult.rows.map(normalizeChallengeProgressRow);
   state.raw.participants = participantsResult.rows.map(normalizeParticipantRow);
-  state.meta.sessionDistanceScale = detectDistanceScale(state.raw.sessions.map((row) => numberOr(row.distance || row.distanceKm || row.totalDistanceKm)));
+  state.meta.sessionDistanceScale = detectDistanceScale(state.raw.sessions.map((row) => numberOrNull(row.distance ?? row.totalDistance)));
   state.meta.userDistanceScale = detectDistanceScale(state.raw.users.map((row) => numberOr(row.totalDistance)), 400);
   state.meta.warnings = [...sessionsResult.warnings, ...progressResult.warnings, ...participantsResult.warnings];
   state.meta.lastSyncAt = new Date();
@@ -425,7 +425,7 @@ function deriveDataState() {
         session.date ||
         session.sessionDate
       );
-      const distanceKm = normalizeDistance(numberOr(session.distance || session.distanceKm || session.totalDistanceKm), state.meta.sessionDistanceScale);
+      const distanceKm = resolveSessionDistanceKm(session, state.meta.sessionDistanceScale);
       const durationSec = resolveSessionDurationSeconds(session);
       const paceMinKm = normalizePace(session, distanceKm, durationSec);
       const user = userLookup.get(session.userId) || {};
@@ -1037,7 +1037,8 @@ function closeStudentDrawer() {
 function renderActivities() {
   const rows = getFilteredActivities();
   const avgDistance = rows.length ? totalDistance(rows) / rows.length : 0;
-  const avgDuration = rows.length ? rows.reduce((sum, row) => sum + row.durationSec, 0) / rows.length : 0;
+  const durationRows = rows.filter((row) => row.durationSec > 0);
+  const avgDuration = durationRows.length ? durationRows.reduce((sum, row) => sum + row.durationSec, 0) / durationRows.length : 0;
   const paceRows = rows.filter((row) => row.paceMinKm > 0);
   const avgPace = paceRows.length ? paceRows.reduce((sum, row) => sum + row.paceMinKm, 0) / paceRows.length : 0;
   const activeStudents = new Set(rows.map((row) => row.userId).filter(Boolean)).size;
@@ -1046,8 +1047,8 @@ function renderActivities() {
   setText("activitiesActiveStudents", formatInteger(activeStudents));
   setText("activitiesTotalDistance", `${formatDecimal(totalDistance(rows))} km`);
   setText("activitiesAverageDistance", `${formatDecimal(avgDistance)} km`);
-  setText("activitiesAverageDuration", `${formatInteger(Math.round(avgDuration / 60))} min`);
-  setText("activitiesAveragePace", formatDecimal(avgPace));
+  setText("activitiesAverageDuration", avgDuration > 0 ? formatDuration(avgDuration) : "-");
+  setText("activitiesAveragePace", avgPace > 0 ? formatDecimal(avgPace) : "-");
   setText("activitiesResultCount", `${formatInteger(rows.length)} records shown`);
 
   renderActivityCharts(rows);
@@ -1090,7 +1091,7 @@ function renderActivitiesTable(rows) {
       <td>${escapeHtml(activity.userName)}</td>
       <td>${escapeHtml(activity.collegeName || "Unknown")}</td>
       <td>${escapeHtml(formatDateTime(activity.activityDate))}</td>
-      <td>${formatDecimal(activity.distanceKm)} km</td>
+      <td>${escapeHtml(formatActivityDistance(activity.distanceKm))}</td>
       <td>${escapeHtml(formatDuration(activity.durationSec))}</td>
       <td>${activity.paceMinKm ? `${formatDecimal(activity.paceMinKm)} min/km` : "-"}</td>
       <td>${escapeHtml(activity.activityType || "-")}</td>
@@ -1550,31 +1551,6 @@ function toDateInputValue(date) {
   return `${year}-${month}-${day}`;
 }
 
-function renderSettings() {
-  const warnings = state.meta.warnings.length ? state.meta.warnings : ["No Firestore warnings from the latest load."];
-  const exclusionSummary = summarizeExcludedUsers(state.meta.excludedUsers);
-  $("settingsSystemStatus").innerHTML = [
-    `Last sync: ${formatDateTime(state.meta.lastSyncAt)}`,
-    `Students loaded: ${formatInteger(state.derived.students.length)}`,
-    `User profiles excluded from student tally: ${exclusionSummary}`,
-    `Activities loaded: ${formatInteger(state.derived.activities.length)}`,
-    `Challenges loaded: ${formatInteger(state.derived.challenges.length)}`,
-    ...warnings
-  ].map((item) => `<div class="system-status-item">${escapeHtml(item)}</div>`).join("");
-}
-
-function summarizeExcludedUsers(excludedUsers) {
-  if (!excludedUsers?.length) return "0";
-  const reasonCounts = excludedUsers.reduce((counts, user) => {
-    counts.set(user.reason, (counts.get(user.reason) || 0) + 1);
-    return counts;
-  }, new Map());
-  const summary = [...reasonCounts.entries()]
-    .map(([reason, count]) => `${formatInteger(count)} ${reason}`)
-    .join(", ");
-  return `${formatInteger(excludedUsers.length)} (${summary})`;
-}
-
 function getRegisteredStudents(filters = state.filters.dashboard) {
   return state.derived.students.filter((student) => filters.college === "all" || student.collegeName === filters.college);
 }
@@ -1999,7 +1975,6 @@ function normalizeSessionRow(row) {
     ...row,
     userId: row.userId || row.uid || findSegmentAfter(row._path, "users"),
     userName: row.userName || row.name || row.userDisplayName || "",
-    distance: numberOr(row.distance || row.distanceKm || row.totalDistanceKm),
     timestamp: row.timestamp || row.createdAt || row.startTime || row.startedAt || row.endTime || row.endedAt || row.date || row.sessionDate || null
   };
 }
@@ -2114,66 +2089,6 @@ function detectDistanceScale(values, threshold = 100) {
 
 function normalizeDistance(value, scale) {
   return Number.isFinite(value) ? value / (scale || 1) : 0;
-}
-
-function resolveSessionDurationSeconds(session) {
-  const secondValue = firstFinite(numberOrNull(session.durationSec), numberOrNull(session.elapsedTimeSec), numberOrNull(session.totalDurationSec), numberOrNull(session.movingTimeSec), numberOrNull(session.timeSec), numberOrNull(session.runTimeSec));
-  if (Number.isFinite(secondValue) && secondValue > 0) return Math.round(secondValue);
-  const millisecondValue = firstFinite(numberOrNull(session.durationMs), numberOrNull(session.elapsedTimeMs), numberOrNull(session.movingTimeMs), numberOrNull(session.timeMs));
-  if (Number.isFinite(millisecondValue) && millisecondValue > 0) return Math.round(millisecondValue / 1000);
-  const minuteValue = firstFinite(numberOrNull(session.durationMinutes), numberOrNull(session.durationMins), numberOrNull(session.durationMin), numberOrNull(session.elapsedMinutes));
-  if (Number.isFinite(minuteValue) && minuteValue > 0) return Math.round(minuteValue * 60);
-  return parseDurationSeconds(session.duration ?? session.elapsedTime ?? session.movingTime ?? session.time ?? session.runTime);
-}
-
-function parseDurationSeconds(value) {
-  if (value == null || value === "") return 0;
-  if (typeof value === "number" && Number.isFinite(value)) {
-    if (value <= 0) return 0;
-    return value > 86400 * 10 ? Math.round(value / 1000) : Math.round(value);
-  }
-  const text = String(value).trim();
-  if (!text) return 0;
-  if (/^\d+(\.\d+)?$/.test(text)) return parseDurationSeconds(Number(text));
-  const hhmmss = text.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
-  if (hhmmss) return (Number(hhmmss[1] || 0) * 3600) + (Number(hhmmss[2] || 0) * 60) + Number(hhmmss[3] || 0);
-  const iso = text.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/i);
-  if (iso) return (Number(iso[1] || 0) * 3600) + (Number(iso[2] || 0) * 60) + Number(iso[3] || 0);
-  return 0;
-}
-
-function normalizePace(session, distanceKm, durationSec) {
-  const direct = firstFinite(
-    numberOrNull(session.avgPace),
-    numberOrNull(session.pace),
-    numberOrNull(session.avgPaceMinPerKm),
-    numberOrNull(session.averagePace),
-    numberOrNull(session.paceMinKm),
-    secondsPerKmToMinutes(numberOrNull(session.avgPaceSecondsPerKm)),
-    secondsPerKmToMinutes(numberOrNull(session.paceSecPerKm)),
-    speedToPace(numberOrNull(session.avgSpeedKmh)),
-    speedToPace(numberOrNull(session.speedKmh)),
-    metersPerSecondToPace(numberOrNull(session.avgSpeed)),
-    metersPerSecondToPace(numberOrNull(session.speed))
-  );
-  if (Number.isFinite(direct) && direct > 0) return direct;
-  return durationSec > 0 && distanceKm > 0 ? durationSec / 60 / distanceKm : 0;
-}
-
-function secondsPerKmToMinutes(value) {
-  return Number.isFinite(value) && value > 0 ? value / 60 : null;
-}
-
-function speedToPace(speedKmh) {
-  return Number.isFinite(speedKmh) && speedKmh > 0 ? 60 / speedKmh : null;
-}
-
-function metersPerSecondToPace(speedMs) {
-  return Number.isFinite(speedMs) && speedMs > 0 ? 1000 / (speedMs * 60) : null;
-}
-
-function firstFinite(...values) {
-  return values.find((value) => Number.isFinite(value));
 }
 
 function groupBy(rows, key) {
@@ -2396,7 +2311,19 @@ function formatDuration(seconds) {
   if (!totalSeconds) return "0 min";
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
-  return hours ? `${hours}h ${minutes}m` : `${minutes} min`;
+  const remainingSeconds = totalSeconds % 60;
+  if (hours) return `${hours}h ${minutes}m`;
+  if (minutes) return remainingSeconds ? `${minutes}m ${remainingSeconds}s` : `${minutes} min`;
+  return `${remainingSeconds} sec`;
+}
+
+function formatActivityDistance(value) {
+  const distanceKm = Math.max(0, numberOr(value));
+  if (distanceKm > 0 && distanceKm < 0.1) return `${formatInteger(distanceKm * 1000)} m`;
+  if (distanceKm > 0 && distanceKm < 1) {
+    return `${new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(distanceKm)} km`;
+  }
+  return `${formatDecimal(distanceKm)} km`;
 }
 
 function getInitials(value) {

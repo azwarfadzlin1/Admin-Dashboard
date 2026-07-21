@@ -11,7 +11,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..700,0..1,0&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="/css/dashboard.css?v=20260618-reports-hub" />
+  <link rel="stylesheet" href="/css/dashboard.css?v=20260722-auth-settings-fix" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 
@@ -50,10 +50,6 @@
         <button class="nav-btn" data-view="reports" type="button">
           <span class="material-symbols-rounded" aria-hidden="true">summarize</span>
           <span>Reports</span>
-        </button>
-        <button class="nav-btn" data-view="settings" type="button">
-          <span class="material-symbols-rounded" aria-hidden="true">settings</span>
-          <span>Settings</span>
         </button>
       </nav>
 
@@ -649,22 +645,6 @@
           </article>
         </section>
 
-        <section id="view-settings" class="view">
-          <div class="page-heading">
-            <div>
-              <h1>Settings</h1>
-              <p>Dashboard preferences, system status, and admin notes.</p>
-            </div>
-          </div>
-
-          <section class="settings-grid">
-            <article class="panel-card"><h2>Admin Profile</h2><dl class="detail-list"><div><dt>Name</dt><dd id="settingsAdminName">Checking session</dd></div><div><dt>Email</dt><dd id="settingsAdminEmail">Checking session</dd></div><div><dt>Role</dt><dd id="settingsAdminRole">Checking access</dd></div><div><dt>Access model</dt><dd>Firebase Auth + Firestore admin role</dd></div></dl></article>
-            <article class="panel-card"><h2>Dashboard Preferences</h2><p class="muted">The dashboard uses a light university admin theme, an aggregate-first overview, and centralized reporting.</p></article>
-            <article class="panel-card"><h2>Data Export Settings</h2><p class="muted">PDF and CSV reports are generated from the Reports page using the current authorized admin session.</p></article>
-            <article class="panel-card"><h2>User Role Settings</h2><p class="muted">Admin access is controlled by active role documents in the protected <code>admins/{uid}</code> collection.</p></article>
-            <article class="panel-card span-2"><h2>System Status</h2><div id="settingsSystemStatus" class="system-status-list"></div></article>
-          </section>
-        </section>
       </main>
     </div>
   </div>
@@ -703,6 +683,6 @@
     </div>
   </aside>
 
-  <script type="module" src="/js/dashboard.js?v=20260618-reports-hub"></script>
+  <script type="module" src="/js/dashboard.js?v=20260722-auth-settings-fix"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-import { initializeFirebaseApp, securityUtils } from "./firebase-config.js";
+import { initializeFirebaseApp, securityUtils } from "./firebase-config.js?v=20260722-config-fix";
 import {
   getAuth,
   onAuthStateChanged,

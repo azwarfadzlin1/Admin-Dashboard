@@ -697,8 +697,7 @@ button:disabled {
   padding: 20px;
 }
 
-.panel-card h2,
-.settings-grid h2 {
+.panel-card h2 {
   color: var(--text);
   font-size: 1rem;
   font-weight: 800;
@@ -1634,29 +1633,6 @@ button:disabled {
   font-size: 0.68rem;
 }
 
-.settings-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
-}
-
-.settings-grid .panel-card:nth-child(1),
-.settings-grid .panel-card:nth-child(5) {
-  background: #f4f8ff;
-}
-
-.settings-grid .panel-card:nth-child(2) {
-  background: var(--surface-green);
-}
-
-.settings-grid .panel-card:nth-child(3) {
-  background: var(--surface-violet);
-}
-
-.settings-grid .panel-card:nth-child(4) {
-  background: var(--surface-amber);
-}
-
 #view-students .data-table th {
   background: #eff6ff;
 }
@@ -1689,20 +1665,6 @@ button:disabled {
 .detail-list dd {
   color: var(--text);
   text-align: right;
-}
-
-.system-status-list {
-  display: grid;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.system-status-item {
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface-soft);
-  color: var(--text-soft);
 }
 
 .drawer-backdrop,
@@ -1918,7 +1880,6 @@ button:disabled {
   .kpi-grid.four,
   .form-grid,
   .report-config-grid,
-  .settings-grid,
   .drawer-stats {
     grid-template-columns: 1fr;
   }

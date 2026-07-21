@@ -5,18 +5,37 @@ let configPromise;
 
 async function getFirebaseConfig() {
   if (!configPromise) {
-    configPromise = fetch("/api/firebase-config", {
-      method: "GET",
-      credentials: "same-origin",
-      headers: { Accept: "application/json" }
-    }).then(async (response) => {
-      const config = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(config.error || "Firebase configuration is unavailable.");
-      validateConfig(config);
-      return config;
-    });
+    configPromise = loadFirebaseConfig();
   }
   return configPromise;
+}
+
+async function loadFirebaseConfig() {
+  const errors = [];
+  const endpoints = ["/__/firebase/init.json", "/api/firebase-config"];
+
+  for (const endpoint of endpoints) {
+    try {
+      const response = await fetch(endpoint, {
+        method: "GET",
+        credentials: "same-origin",
+        headers: { Accept: "application/json" }
+      });
+      const contentType = response.headers.get("content-type") || "";
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      if (!contentType.toLowerCase().includes("application/json")) {
+        throw new Error("Response was not JSON");
+      }
+
+      const config = await response.json();
+      validateConfig(config);
+      return config;
+    } catch (error) {
+      errors.push(`${endpoint}: ${error.message}`);
+    }
+  }
+
+  throw new Error(`Firebase configuration is unavailable (${errors.join("; ")}).`);
 }
 
 function validateConfig(config) {

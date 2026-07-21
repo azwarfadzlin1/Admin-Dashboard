@@ -4,6 +4,7 @@ const path = require("path");
 
 const PUBLIC_DIR = path.join(__dirname, "public");
 const ENV_PATH = path.join(__dirname, ".env.local");
+const FIREBASE_RC_PATH = path.join(__dirname, ".firebaserc");
 const MAX_BODY_BYTES = 64 * 1024;
 const AI_RATE_LIMIT_WINDOW_MS = 60 * 1000;
 const AI_RATE_LIMIT_MAX_REQUESTS = 8;
@@ -19,6 +20,7 @@ const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
   ".png": "image/png",
   ".jpg": "image/jpeg",
@@ -40,7 +42,7 @@ const server = http.createServer(async (request, response) => {
     }
 
     if (url.pathname === "/api/firebase-config") {
-      handleFirebaseConfig(request, response);
+      await handleFirebaseConfig(request, response);
       return;
     }
 
@@ -97,14 +99,24 @@ async function handleAiInsight(request, response) {
   sendJson(response, 200, { insight });
 }
 
-function handleFirebaseConfig(request, response) {
+async function handleFirebaseConfig(request, response) {
   if (request.method !== "GET") {
     sendJson(response, 405, { error: "Method not allowed." });
     return;
   }
 
   loadLocalEnv();
-  const config = {
+  const config = await resolveFirebaseClientConfig();
+  if (!config) {
+    sendJson(response, 503, { error: "Firebase client configuration is not configured." });
+    return;
+  }
+
+  sendJson(response, 200, config);
+}
+
+async function resolveFirebaseClientConfig() {
+  const environmentConfig = {
     apiKey: process.env.FIREBASE_API_KEY,
     authDomain: process.env.FIREBASE_AUTH_DOMAIN,
     projectId: process.env.FIREBASE_PROJECT_ID,
@@ -113,12 +125,36 @@ function handleFirebaseConfig(request, response) {
     appId: process.env.FIREBASE_APP_ID
   };
 
-  if (Object.values(config).some((value) => !value)) {
-    sendJson(response, 503, { error: "Firebase client configuration is not configured." });
-    return;
-  }
+  if (isCompleteFirebaseConfig(environmentConfig)) return environmentConfig;
 
-  sendJson(response, 200, config);
+  const projectId = environmentConfig.projectId || readDefaultFirebaseProjectId();
+  if (!/^[a-z0-9][a-z0-9-]{4,61}[a-z0-9]$/.test(projectId || "")) return null;
+
+  try {
+    const hostedConfigResponse = await fetch(`https://${projectId}.firebaseapp.com/__/firebase/init.json`, {
+      headers: { Accept: "application/json" }
+    });
+    if (!hostedConfigResponse.ok) return null;
+    const hostedConfig = await hostedConfigResponse.json();
+    return isCompleteFirebaseConfig(hostedConfig) && hostedConfig.projectId === projectId ? hostedConfig : null;
+  } catch (error) {
+    console.error("Unable to load the Firebase Hosting client configuration:", error.message);
+    return null;
+  }
+}
+
+function isCompleteFirebaseConfig(config) {
+  const requiredFields = ["apiKey", "authDomain", "projectId", "storageBucket", "messagingSenderId", "appId"];
+  return requiredFields.every((field) => Boolean(config?.[field]));
+}
+
+function readDefaultFirebaseProjectId() {
+  try {
+    const firebaseRc = JSON.parse(fs.readFileSync(FIREBASE_RC_PATH, "utf8"));
+    return firebaseRc?.projects?.default || "";
+  } catch {
+    return "";
+  }
 }
 
 async function requireAdmin(request) {
